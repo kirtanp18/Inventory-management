@@ -1,71 +1,33 @@
 import pandas as pd
-df=pd.read_csv("inventory.csv")
-def show_menu():
-    print("--------Inventory management--------")
-    print("1.Show inventory status")
-    print("2.Check low stock items")
-    print("3.Update stock level")
-    print("4.Show inventory evaluation")
-    print("5.Delete product")
-    print("6.Exit")
-
-def show_inventory(df):
-    print("Current inventory status")
-    print(df)
-def Check_low_stock(df):
-    print("Displaying items with stock less than 5")
-    print(df[df['Quantity']<5])
-def Update_Stock_Level(df):
-    i=int(input("Enter the id to change:"))
-    new_val = int(input("Enter the new stock quantity: "))
-    df.loc[df['ID']==i,'Quantity']=new_val
-    print("Stock updated and saved successfully!")
-    return df
-def Inventory_evalutation(df):
-    print("Showing overall evaluation of inventory")
-    row_total=df['Price']*df['Quantity']
-    grand_total=row_total.sum()
-    print("Net evaluation:",grand_total)
-def delete_product(df):
-    d=int(input("Enter the product Id to delete:"))
-    if df[df['ID']==d].empty:
-        print("Invalid id")
-    else:
-        df.drop(df[df['ID']==d].index,inplace=True)
-        print("Product deleted successfully!")
-    return df
-    
-    import pandas as pd
+import matplotlib.pyplot as plt
 import os
 
-# --- INITIAL DATA LOAD ---
+# --- 1. INITIAL DATA LOAD ---
 try:
     df = pd.read_csv("inventory.csv")
-    # Clean column names immediately
-    df.columns = df.columns.str.strip()
+    df.columns = df.columns.str.strip() # Cleans up any hidden spaces
 except FileNotFoundError:
-    print("Error: inventory.csv not found! Please create the file first.")
+    print("Error: inventory.csv not found!")
     exit()
 
-# --- FUNCTIONS ---
+# --- 2. FUNCTIONS ---
+
 def show_menu():
     print("\n" + "="*30)
-    print("  📦 INVENTORY MANAGER PRO 📦")
+    print("   📦 INVENTORY MANAGER 📦")
     print("="*30)
     print("1. View Full Inventory")
     print("2. Check Low Stock (<5)")
     print("3. Update Stock Level")
     print("4. Total Valuation Report")
-    print("5. Delete Product (Admin)")
+    print("5. Delete Product")
     print("6. Exit & Save")
+    print("7. Stock Level Bar Chart")
     print("="*30)
 
 def show_inventory(df):
     print("\n--- Current Inventory Status ---")
-    if df.empty:
-        print("Inventory is currently empty.")
-    else:
-        print(df.to_string(index=False)) # index=False makes it look cleaner
+    print(df.to_string(index=False))
 
 def Check_low_stock(df):
     low_stock = df[df['Quantity'] < 5]
@@ -81,14 +43,12 @@ def Update_Stock_Level(df):
         if i in df['ID'].values:
             new_val = int(input(f"Enter new quantity for ID {i}: "))
             df.loc[df['ID'] == i, 'Quantity'] = new_val
-            print("✔️ Stock updated in memory.")
-            return df
+            print("✔️ Stock updated.")
         else:
             print("❌ Error: ID not found.")
-            return df
     except ValueError:
-        print("❌ Invalid input! Please use numbers only.")
-        return df
+        print("❌ Invalid input!")
+    return df
 
 def Inventory_evaluation(df):
     print("\n--- Financial Evaluation ---")
@@ -98,49 +58,53 @@ def Inventory_evaluation(df):
 def delete_product(df):
     try:
         d = int(input("Enter the Product ID to delete: "))
-        if not df[df['ID'] == d].empty:
+        if d in df['ID'].values:
             df = df.drop(df[df['ID'] == d].index)
             print(f"✔️ Product {d} deleted.")
-            return df
         else:
             print("❌ Error: ID not found.")
-            return df
     except ValueError:
         print("❌ Invalid input!")
-        return df
+    return df
 
-# --- MAIN LOOP ---
+def stock_level_barchart(df):
+    # This is the "Real Way" to handle different colors without 'ambiguity' errors.
+    # It creates a list of colors row-by-row.
+    # If Quantity is less than 10 (changing to 10 so your screenshot bars turn red), 
+    # use 'red', otherwise use 'green'.
+    bar_colors = ['red' if q < 10 else 'green' for q in df['Quantity']]
+    
+    plt.bar(df['Product_Name'], df['Quantity'], color=bar_colors)
+    
+    plt.title("Stock status")
+    plt.xlabel("Stock update")
+    plt.ylabel("Stock quantity")
+    plt.show()
+
+# --- 3. MAIN LOOP ---
 while True:
     show_menu()
-    choice = input("Select an option (1-6): ")
+    choice = input("Select an option (1-7): ")
 
     if choice == '1':
         show_inventory(df)
-
     elif choice == '2':
         Check_low_stock(df)
-
     elif choice == '3':
         df = Update_Stock_Level(df)
-        # We save immediately after updates for safety
         df.to_csv("inventory.csv", index=False)
-
     elif choice == '4':
         Inventory_evaluation(df)
-
     elif choice == '5':
-        confirm = input("Are you sure you want to delete? (y/n): ").lower()
+        confirm = input("Are you sure? (y/n): ").lower()
         if confirm == 'y':
             df = delete_product(df)
             df.to_csv("inventory.csv", index=False)
-
     elif choice == '6':
         df.to_csv("inventory.csv", index=False)
-        print("💾 Progress saved to inventory.csv. Goodbye!")
+        print("💾 Progress saved. Goodbye!")
         break
-
+    elif choice == '7':
+        stock_level_barchart(df)
     else:
-        print("🚫 Invalid choice. Please enter 1-6.")
-
-
-
+        print("🚫 Invalid choice. Please enter 1-7.");
